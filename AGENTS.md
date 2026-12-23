@@ -231,3 +231,10 @@ Report:
 - What verification ran.
 - What was not run and why.
 - Any unrelated dirty files left untouched.
+
+## WorkDesk Fork 约定
+
+- 本仓库是 WorkDesk 使用的 fork（`syllr/UnifiedModel`），开发分支为 `workdesk`；上游 `main` 只用于同步与回源，WorkDesk 的兼容改动不直接改上游分支。
+- 本机原生运行（不使用 Docker Compose）：`scripts/workdesk-server.sh` 启动 `umodel-server`（默认 `:8080`、`--data data`、`--graphstore file.memory`），Web UI 在 `web/` 下执行 `pnpm dev`（默认 5173，`/api` 代理到 8080）。项目级运行配置为 `.run/unified-model-api` 与 `.run/unified-model-web`。
+- WorkDesk 业务实例数据只存在 Doris 与 RustFS；`bytemall-ontology` workspace 只保存模型元数据。实时查询适配层沿用 `poc/ontology-query-time/` 方向，在 `workdesk` 分支演进。
+- 保留上游 `LICENSE` 与 `NOTICE`；对上游代码的修改按 Apache-2.0 要求在提交与组件说明中标注。
