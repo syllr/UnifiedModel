@@ -39,11 +39,13 @@ import {
   ENTITY_PROPERTY_LIMIT,
   ENTITY_TOPO_LIMIT,
   buildEntityTopoData,
+  domainLabel,
   endpointLabel,
   filterEntityTopoData,
   formatTopoValue,
   getAttributeFilterKey,
   hasEntityTopoFilters,
+  relationTypeLabel,
   toggleFilterValue,
   type EntityTopoClusterMeta,
   type EntityTopoData,
@@ -102,7 +104,7 @@ export function EntityTopoPage({
         from: toIsoOrUndefined(range.from),
         to: toIsoOrUndefined(range.to),
       }
-      const umodelPromise = api.listUModel(workspaceId, 100).catch(() => null)
+      const umodelPromise = api.listUModel(workspaceId, 2000).catch(() => null)
       const { topoResult, entityRows } = await loadEntityTopoData(api, workspaceId, timeRange)
       const umodelResult = await umodelPromise
       const umodelElements = (umodelResult?.rows || []).map(rowToElement).filter((element) => element.kind && element.domain && element.name)
@@ -381,7 +383,7 @@ function SummarySidebar({
         {data.domains.slice(0, domainShowCount).map((item) => (
           <FilterRow
             key={item.domain}
-            label={item.domain}
+            label={domainLabel(item.domain)}
             count={item.count}
             active={filters.domains.includes(item.domain)}
             dimmed={hasDomainFilter && !filters.domains.includes(item.domain)}
@@ -414,7 +416,7 @@ function SummarySidebar({
         {data.relationTypes.map((item) => (
           <FilterRow
             key={item.type}
-            label={item.type}
+            label={relationTypeLabel(item.type)}
             count={item.count}
             active={filters.relations.includes(item.type)}
             dimmed={filters.relations.length > 0 && !filters.relations.includes(item.type)}
@@ -624,7 +626,7 @@ function FilterBar({
       {filters.domains.map((domain) => (
         <FilterChip
           key={domain}
-          label={domain}
+          label={domainLabel(domain)}
           prefix={t('entityTopoExplorer.filter.domainPrefix')}
           dimmed={secondaryFiltersDisabled}
           onRemove={() => onFiltersChange({ ...filters, domains: filters.domains.filter((item) => item !== domain) })}
@@ -633,7 +635,7 @@ function FilterBar({
       {filters.relations.map((relation) => (
         <FilterChip
           key={relation}
-          label={relation}
+          label={relationTypeLabel(relation)}
           prefix={t('entityTopoExplorer.filter.relationPrefix')}
           dimmed={secondaryFiltersDisabled}
           onRemove={() => onFiltersChange({ ...filters, relations: filters.relations.filter((item) => item !== relation) })}
@@ -748,12 +750,12 @@ function DetailPanel({
     const target = nodeById.get(edge.target)
     return (
       <aside className="eto-detail-panel open">
-        <DetailHeader title={edge.relationType} subtitle={t('entityTopoExplorer.detail.relation')} icon={<ArrowRight size={16} />} onClose={onClose} />
+        <DetailHeader title={edge.displayName || relationTypeLabel(edge.relationType)} subtitle={t('entityTopoExplorer.detail.relation')} icon={<ArrowRight size={16} />} onClose={onClose} />
         <div className="eto-detail-body">
           {source && target && (
             <div className="eto-edge-route">
               <RouteNode node={source} label={t('entityTopoExplorer.detail.source')} onFocus={onFocusNode} />
-              <div className="eto-route-line"><span>{edge.relationType}</span></div>
+              <div className="eto-route-line"><span>{edge.displayName || relationTypeLabel(edge.relationType)}</span></div>
               <RouteNode node={target} label={t('entityTopoExplorer.detail.target')} onFocus={onFocusNode} />
             </div>
           )}
@@ -768,7 +770,7 @@ function DetailPanel({
     <aside className="eto-detail-panel open">
       <DetailHeader
         title={node.title}
-        subtitle={node.endpoint.entityType}
+        subtitle={node.subtitle || node.endpoint.entityType}
         icon={<Database size={16} />}
         color={node.visual.color}
         onClose={onClose}
@@ -783,7 +785,7 @@ function DetailPanel({
           rows={[
             ...(node.titleSource ? [['label_source', node.titleSource] as [string, unknown]] : []),
             ...detailRows(node.properties),
-            ['domain', node.endpoint.domain],
+            ['domain', domainLabel(node.endpoint.domain)],
             ['entity_type', node.endpoint.entityType],
             ['entity_id', node.endpoint.entityId],
             ['cluster', node.endpoint.cluster],
@@ -1032,7 +1034,7 @@ function RouteNode({ node, label, onFocus }: { node: EntityTopoNode; label: stri
       </span>
       <span>
         <b>{node.title}</b>
-        <small>{label} · {node.endpoint.entityType}</small>
+        <small>{label} · {node.subtitle || node.endpoint.entityType}</small>
       </span>
     </button>
   )
@@ -1130,6 +1132,7 @@ function rowToElement(row: Record<string, unknown>): UModelElement {
     name: name || '',
     version: optionalString(row.version) || optionalString(metadata?.version),
     spec: isObject(row.spec) ? row.spec : undefined,
+    metadata: isObject(row.metadata) ? row.metadata : undefined,
   }
 }
 

@@ -294,11 +294,12 @@ func elementFromPayload(payload map[string]any) (model.UModelElement, error) {
 
 	spec := nestedMap(payload, "spec")
 	return model.UModelElement{
-		Kind:    kind,
-		Domain:  domain,
-		Name:    name,
-		Version: version,
-		Spec:    spec,
+		Kind:     kind,
+		Domain:   domain,
+		Name:     name,
+		Version:  version,
+		Spec:     spec,
+		Metadata: metadata,
 	}, nil
 }
 

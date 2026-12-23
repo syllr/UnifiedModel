@@ -687,11 +687,19 @@ export function formatKindLabel(kind: string): string {
 }
 
 export function titleForElement(element: UModelElement): string {
+  const metadata = isObject(element.metadata) ? element.metadata : undefined
+  const displayName = metadata?.display_name
+  if (typeof displayName === 'string' && displayName) return displayName
+  if (isObject(displayName)) {
+    const localized = optionalString(displayName.zh_cn) || optionalString(displayName.en_us)
+    if (localized) return localized
+  }
   return element.name || elementKey(element)
 }
 
 export function descriptionForElement(element: UModelElement): string {
-  const description = (element.spec || {}).description
+  const metadata = isObject(element.metadata) ? element.metadata : undefined
+  const description = (element.spec || {}).description ?? metadata?.description
   if (typeof description === 'string') return description
   if (isObject(description)) return optionalString(description.zh_cn) || optionalString(description.en_us) || ''
   return ''

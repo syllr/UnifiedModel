@@ -1811,6 +1811,7 @@ function rowToElement(row: Record<string, unknown>): UModelElement {
     name: name || '',
     version: optionalString(row.version) || optionalString(metadata?.version),
     spec: isObject(row.spec) ? row.spec : undefined,
+    metadata: isObject(row.metadata) ? row.metadata : undefined,
   }
 }
 

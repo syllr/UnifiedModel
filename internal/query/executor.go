@@ -154,11 +154,12 @@ func (e *Executor) executeUModel(ctx context.Context, workspace string, plan mod
 	rows := make([]map[string]any, 0, len(snapshot.Elements))
 	for _, element := range snapshot.Elements {
 		rows = append(rows, map[string]any{
-			"kind":    element.Kind,
-			"domain":  element.Domain,
-			"name":    element.Name,
-			"version": element.Version,
-			"spec":    element.Spec,
+			"kind":     element.Kind,
+			"domain":   element.Domain,
+			"name":     element.Name,
+			"version":  element.Version,
+			"spec":     element.Spec,
+			"metadata": element.Metadata,
 		})
 	}
 	return model.QueryResult{

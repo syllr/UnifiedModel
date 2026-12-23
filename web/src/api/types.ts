@@ -93,6 +93,7 @@ export interface UModelElement {
   name: string
   version?: string
   spec?: Record<string, unknown>
+  metadata?: Record<string, unknown>
 }
 
 export interface UModelImportRequest {

@@ -3,13 +3,14 @@ import { Crosshair, LocateFixed, RotateCcw } from 'lucide-react'
 import { useI18n } from '../../i18n'
 import { CosmosTopoGraph } from './cosmosTopo/cosmosTopoGraph'
 import type { LayoutOptions, TopoData, TopoEdge, TopoGraphRef, TopoNode } from './cosmosTopo/types'
-import type {
-  EntityTopoData,
-  EntityTopoDisplaySettings,
-  EntityTopoEdge,
-  EntityTopoNode,
-  TopoSelection,
-  TopoZoomLevel,
+import {
+  relationTypeLabel,
+  type EntityTopoData,
+  type EntityTopoDisplaySettings,
+  type EntityTopoEdge,
+  type EntityTopoNode,
+  type TopoSelection,
+  type TopoZoomLevel,
 } from './entityTopoModel'
 
 const FOCUSED_DETAIL_NODE_LIMIT = 120
@@ -160,7 +161,7 @@ function toCosmosTopoData(data: EntityTopoData): TopoData {
     id: node.id,
     type: node.endpoint.cluster,
     title: node.title,
-    subTitle: node.endpoint.entityType,
+    subTitle: node.subtitle || node.endpoint.entityType,
     label: node.title,
     style: {
       fill: node.visual.color,
@@ -169,7 +170,7 @@ function toCosmosTopoData(data: EntityTopoData): TopoData {
     },
     data: {
       cluster: node.endpoint.cluster,
-      subTitle: node.endpoint.entityType,
+      subTitle: node.subtitle || node.endpoint.entityType,
       entityTopoNode: node,
       style: {
         fill: node.visual.color,
@@ -183,13 +184,13 @@ function toCosmosTopoData(data: EntityTopoData): TopoData {
     id: edge.id,
     source: edge.source,
     target: edge.target,
-    label: edge.relationType,
+    label: edge.displayName || relationTypeLabel(edge.relationType),
     style: {
       stroke: nodeById.get(edge.target)?.visual.color || nodeById.get(edge.source)?.visual.color || '#8fa1b7',
       opacity: 1,
     },
     data: {
-      label: edge.relationType,
+      label: edge.displayName || relationTypeLabel(edge.relationType),
       entityTopoEdge: edge,
       sourceNode: nodeById.get(edge.source),
       targetNode: nodeById.get(edge.target),

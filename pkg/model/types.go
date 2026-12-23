@@ -97,11 +97,12 @@ type WriteResult struct {
 }
 
 type UModelElement struct {
-	Kind    string         `json:"kind"`
-	Domain  string         `json:"domain"`
-	Name    string         `json:"name"`
-	Version string         `json:"version,omitempty"`
-	Spec    map[string]any `json:"spec,omitempty"`
+	Kind     string         `json:"kind"`
+	Domain   string         `json:"domain"`
+	Name     string         `json:"name"`
+	Version  string         `json:"version,omitempty"`
+	Spec     map[string]any `json:"spec,omitempty"`
+	Metadata map[string]any `json:"metadata,omitempty"`
 }
 
 func UModelElementKey(element UModelElement) string {

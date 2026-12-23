@@ -45,6 +45,7 @@ export interface EntityTopoEdge {
   source: string
   target: string
   relationType: string
+  displayName?: string
   row: Record<string, unknown>
   searchText: string
 }
@@ -182,6 +183,7 @@ export function buildEntityTopoData(
 
     const relationType = relationTypeFromRow(row)
     const relationProperties = relationPropertiesFromRow(row)
+    const relationDisplayName = relationDisplayNameFromProperties(relationProperties)
     relationCounts.set(relationType, (relationCounts.get(relationType) || 0) + 1)
     const edgeId = uniqueEdgeId(edgeMap, source.id, target.id, relationType, row, index)
     edgeMap.set(edgeId, {
@@ -189,9 +191,11 @@ export function buildEntityTopoData(
       source: source.id,
       target: target.id,
       relationType,
+      displayName: relationDisplayName,
       row: relationProperties,
       searchText: compactSearchText([
         relationType,
+        relationDisplayName,
         source.id,
         target.id,
         sourceNode.title,
@@ -277,6 +281,66 @@ export function filterEntityTopoData(data: EntityTopoData, filters: EntityTopoFi
   }
 }
 
+const relationTypeLabels: Record<string, string> = {
+  contains: '包含',
+  related_to: '关联',
+  affects: '影响',
+  manages: '管理',
+  calls: '调用',
+  serves: '服务',
+  hosted_by: '托管于',
+  monitors: '监控',
+  monitored_by: '被监控',
+  runs: '运行',
+  instance_of: '实例',
+  parent_of: '父级',
+  same_as: '相同',
+  groups: '分组',
+  consists_of: '组成',
+  use: '使用',
+  uses: '使用',
+  exec: '执行',
+  access: '访问',
+  login: '登录',
+  sends_to: '发送到',
+  indirectly_sends_to: '间接发送到',
+  propagates_to: '传播到',
+  balances: '平衡',
+  can_access: '可访问',
+  clustered_by: '集群化',
+  supported_by: '支撑',
+  related: '关联',
+}
+
+export function relationTypeLabel(type: string): string {
+  return relationTypeLabels[type] || type
+}
+
+const domainLabels: Record<string, string> = {
+  catalog: '商品域',
+  trade: '交易域',
+  buyer: '用户域',
+  fulfillment: '履约域',
+  marketing: '营销域',
+  payment: '支付域',
+  merchant: '商家域',
+  service: '客服域',
+  devops: '运维域',
+  k8s: '容器域',
+  automaker: '车企域',
+  game: '游戏域',
+  supplier: '供应域',
+  supply: '供应链域',
+  content: '内容域',
+  settlement: '结算域',
+  risk: '风控域',
+  platform: '平台域',
+}
+
+export function domainLabel(domain: string): string {
+  return domainLabels[domain] || domain
+}
+
 export function hasEntityTopoFilters(filters: EntityTopoFilters) {
   return (
     filters.domains.length > 0 ||
@@ -324,17 +388,23 @@ export function formatTopoValue(value: unknown): string {
   }
 }
 
+interface EntityTypeMeta {
+  displayName: string
+  nameFields: string[]
+  primaryKeyFields: string[]
+}
+
 function ensureNode(
   nodeMap: Map<string, EntityTopoNode>,
   endpoint: EntityEndpoint,
-  umodelIndex: Map<string, { displayName: string }>,
+  umodelIndex: Map<string, EntityTypeMeta>,
   entityIndex: Map<string, Record<string, unknown>>,
 ) {
   const existing = nodeMap.get(endpoint.id)
   if (existing) return existing
   const meta = umodelIndex.get(endpoint.cluster)
   const properties = entityIndex.get(endpoint.id) || {}
-  const titleMeta = titleFromProperties(properties, endpoint)
+  const titleMeta = titleFromProperties(properties, endpoint, meta)
   const visual = visualForCluster(endpoint.cluster, meta?.displayName)
   const node: EntityTopoNode = {
     id: endpoint.id,
@@ -443,6 +513,10 @@ function relationPropertiesFromRow(row: Record<string, unknown>) {
   return cleanRelationProperties(recordValue(row.relation) || row)
 }
 
+function relationDisplayNameFromProperties(properties: Record<string, unknown>) {
+  return propertyStringValue(properties.display_name) || propertyStringValue(properties.displayName)
+}
+
 function cleanRelationProperties(row: Record<string, unknown>) {
   const properties: Record<string, unknown> = {}
   Object.entries(row).forEach(([key, value]) => {
@@ -507,7 +581,18 @@ const titleFieldPriority = [
 
 const bareTitleFields = new Set(['display_name', 'displayName', 'name', 'title', 'service_name', 'serviceName'])
 
-function titleFromProperties(properties: Record<string, unknown>, endpoint: EntityEndpoint) {
+function titleFromProperties(properties: Record<string, unknown>, endpoint: EntityEndpoint, meta?: EntityTypeMeta) {
+  const configuredFields = (meta?.nameFields?.length ? meta.nameFields : meta?.primaryKeyFields) || []
+  for (const field of configuredFields) {
+    const raw = propertyStringValue(properties[field])
+    if (raw) {
+      return {
+        title: truncateTitle(raw),
+        source: field,
+      }
+    }
+  }
+
   for (const field of titleFieldPriority) {
     const raw = propertyStringValue(properties[field])
     if (!raw) continue
@@ -579,10 +664,13 @@ function buildClusterMetas(nodes: EntityTopoNode[], umodelIndex: Map<string, { d
 }
 
 function createUModelEntityIndex(elements: UModelElement[]) {
-  const index = new Map<string, { displayName: string }>()
+  const index = new Map<string, EntityTypeMeta>()
   for (const element of elements) {
     if (element.kind !== 'entity_set') continue
     const displayName = displayNameForUModel(element)
+    const spec = element.spec || {}
+    const nameFields = stringArrayField(spec.name_fields)
+    const primaryKeyFields = stringArrayField(spec.primary_key_fields)
     const domain = element.domain || 'unknown'
     const name = element.name || ''
     const keys = [
@@ -591,9 +679,14 @@ function createUModelEntityIndex(elements: UModelElement[]) {
       `${domain}/${name}`,
       name,
     ].filter(Boolean)
-    for (const key of keys) index.set(key, { displayName })
+    for (const key of keys) index.set(key, { displayName, nameFields, primaryKeyFields })
   }
   return index
+}
+
+function stringArrayField(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
 }
 
 function umodelElementKey(element: UModelElement) {
